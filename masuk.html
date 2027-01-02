@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin"><title>Sky Stacker: Masuk dengan Google</title>
+<style>body{font:16px/1.6 system-ui,sans-serif;background:#2b2140;color:#fff;text-align:center;margin:0;padding:2em 1em}
+h2{color:#ffd83d}#kode{font:bold 40px monospace;color:#ffd83d;letter-spacing:6px}#tombol{display:flex;justify-content:center;margin:1.5em 0}
+a{color:#ffd83d}
+.putar{width:64px;height:64px;margin:1em auto;border-radius:50%;border:7px solid rgba(255,255,255,.18);border-top-color:#ffd83d;animation:p .9s linear infinite}
+.centang{width:84px;height:84px;margin:1em auto;border-radius:50%;background:#35b36b;font:bold 52px/84px system-ui;animation:m .5s cubic-bezier(.3,1.8,.5,1)}
+.balik{display:inline-block;margin-top:1em;padding:12px 26px;border-radius:30px;background:#ff6b3d;color:#fff;font-weight:800;text-decoration:none}
+@keyframes p{to{transform:rotate(1turn)}}@keyframes m{from{transform:scale(0)}}</style></head>
+<body>
+<h2>Sky Stacker: Masuk dengan Google</h2>
+<p>Cocokkan kode ini dengan yang tampil di game:</p><div id="kode">....</div>
+<p>Lanjutkan hanya bila <b>kamu sendiri</b> yang menekan tombol di game dan kodenya sama.</p>
+<div id="tombol"></div>
+<div id="anim"></div>
+<p id="pesan"></p>
+<p><small>Nama dan foto akun Google jadi isian awal profil (bisa diganti; tampil di peringkat). Email tidak disimpan. <a href="privasi.html">Privasi</a></small></p>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script>
+const SERVER = 'https://script.google.com/macros/s/AKfycbw0AOavgV6PeqGf8OSqJsor2WL7v9Xr3ShsPevLjU6yb_c3Fc4yxHd8ahjfdrabfAXayw/exec';
+const CLIENT_ID = '869262897046-2p1i8s88tgmeec64r79dd0heo50vn7kj.apps.googleusercontent.com';
+const params = new URLSearchParams(location.hash.slice(1));
+const n = params.get('n') || '';
+const dariApp = params.get('app') === '1';
+const anim = html => document.getElementById('anim').innerHTML = html;
+const pesan = t => document.getElementById('pesan').textContent = t;
+window.addEventListener('load', () => {
+  if (!/^[0-9a-f]{64}$/.test(n)) return pesan('Buka halaman ini lewat tombol "Masuk dengan Google" di game.');
+  document.getElementById('kode').textContent = n.slice(0, 4).toUpperCase();
+  if (!window.google) return pesan('Login Google tidak termuat. Periksa internet lalu muat ulang.');
+  google.accounts.id.initialize({ client_id: CLIENT_ID, nonce: n, callback: async r => {
+    pesan('Menyinkronkan akun...');
+    anim('<div class="putar"></div>');
+    try {
+      const res = await (await fetch(SERVER, { method: 'POST', body: JSON.stringify({ action: 'google_put', n, idt: r.credential }) })).json();
+      if (!res.ok) { anim(''); pesan('Gagal masuk, coba lagi.'); return; }
+      document.getElementById('tombol').remove();
+      // the app notices by itself and closes this tab; the button is only a fallback
+      anim('<div class="centang">&#10003;</div>' + (dariApp
+        ? '<a class="balik" href="intent://masuk#Intent;scheme=skystacker;package=com.menyusun.tower;end">Kembali ke game</a>' : ''));
+      pesan('Berhasil! Kembali ke game...');
+      if (!dariApp) setTimeout(() => { window.close(); setTimeout(() => pesan('Berhasil! Tutup halaman ini.'), 500); }, 1200);
+    } catch (e) { anim(''); pesan('Server tidak bisa dihubungi, coba lagi.'); }
+  } });
+  google.accounts.id.renderButton(document.getElementById('tombol'), { theme: 'filled_blue', size: 'large', text: 'signin_with' });
+});
+</script>
+</body></html>
